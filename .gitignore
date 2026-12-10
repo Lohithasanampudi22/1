@@ -2,7 +2,7 @@ __pycache__/
 *.pyc
 venv/
 .env
-database.db
+#database.db
 *.db
-static/uploads/*
+#static/uploads/*
 !static/uploads/.gitkeep

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Report Lost Item - Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="card card-form">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <span class="badge badge-lost">Lost Item Report</span>
+        <h1>Report a Lost Item</h1>
+        <p class="subtitle">Share details about your missing item so others on campus can help spot it.</p>
+    </div>
+
+    <form action="{{ url_for('report_lost') }}" method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="title">Item Title</label>
+            <input type="text" id="title" name="title" placeholder="e.g., Blue Hydro Flask Water Bottle" required>
+        </div>
+
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+                {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" placeholder="Include color, brand, unique marks, stickers, or scratches." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="location">Last Seen Location</label>
+            <input type="text" id="location" name="location" placeholder="e.g., Main Library 2nd Floor Study Area" required>
+        </div>
+
+        <div class="form-group">
+            <label for="date_reported">Date Lost</label>
+            <input type="date" id="date_reported" name="date_reported" required>
+        </div>
+
+        <div class="form-group">
+            <label for="photo">Photo (Optional)</label>
+            <input type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <span class="help-text">Accepted formats: PNG, JPG, JPEG, WEBP (max 10 MB).</span>
+        </div>
+
+        <div class="checkbox-row">
+            <input type="checkbox" id="is_urgent" name="is_urgent" value="1">
+            <label for="is_urgent">Urgent Item (keys, wallet, student ID, essential medication, etc.)</label>
+        </div>
+
+        <button type="submit" class="btn btn-lost btn-full">Submit Lost Item Report</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Report Found Item - Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<section class="card card-form">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+        <span class="badge badge-found">Found Item Report</span>
+        <h1>Report a Found Item</h1>
+        <p class="subtitle">Help return a found item safely by adding a secret verification question only the true owner can answer.</p>
+    </div>
+
+    <form action="{{ url_for('report_found') }}" method="post" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="title">Item Title</label>
+            <input type="text" id="title" name="title" placeholder="e.g., Silver iPhone 14" required>
+        </div>
+
+        <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category" name="category" required>
+                {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" placeholder="Describe the general appearance without giving away your secret verification detail." required></textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="location">Found Location</label>
+            <input type="text" id="location" name="location" placeholder="e.g., Student Union Cafeteria Table 4" required>
+        </div>
+
+        <div class="form-group">
+            <label for="date_reported">Date Found</label>
+            <input type="date" id="date_reported" name="date_reported" required>
+        </div>
+
+        <div class="form-group">
+            <label for="photo">Photo (Optional)</label>
+            <input type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+            <span class="help-text">Accepted formats: PNG, JPG, JPEG, WEBP (max 10 MB).</span>
+        </div>
+
+        <div class="form-group">
+            <label for="verification_question">Secret Ownership Verification Question</label>
+            <input type="text" id="verification_question" name="verification_question" placeholder="e.g., What color is the phone case or wallpaper?" required>
+        </div>
+
+        <div class="form-group">
+            <label for="verification_answer">Expected Secret Answer</label>
+            <input type="text" id="verification_answer" name="verification_answer" placeholder="e.g., Dark green case with a mountain wallpaper" required>
+            <span class="help-text">Kept private and used later to verify the true owner's claim.</span>
+        </div>
+
+        <div class="checkbox-row">
+            <input type="checkbox" id="is_urgent" name="is_urgent" value="1">
+            <label for="is_urgent">Urgent Item (keys, wallet, student ID, essential medication, etc.)</label>
+        </div>
+
+        <button type="submit" class="btn btn-found btn-full">Submit Found Item Report</button>
+    </form>
+</section>
+{% endblock %}

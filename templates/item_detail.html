@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item['id'] | case_id }} {{ item['title'] }} - Lost &amp; Found Detective{% endblock %}
+
+{% block content %}
+<div class="detail-wrap">
+    <a href="{{ url_for('home') }}" class="back-link">&larr; Back to Campus Portal</a>
+
+    <section class="card">
+        <div class="detail-grid">
+            <div>
+                {% if item['image_filename'] %}
+                    <img
+                        class="detail-photo"
+                        src="{{ url_for('static', filename='uploads/' + item['image_filename']) }}"
+                        alt="{{ item['title'] }}"
+                    >
+                {% else %}
+                    <div class="detail-photo-placeholder">No Photo Provided</div>
+                {% endif %}
+            </div>
+
+            <div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem;">
+                    <span class="case-id">{{ item['id'] | case_id }}</span>
+                    <span class="badge {{ 'badge-lost' if item['item_type'] == 'lost' else 'badge-found' }}" style="margin-bottom: 0;">
+                        {{ 'Lost Item' if item['item_type'] == 'lost' else 'Found Item' }}
+                    </span>
+                    <span class="category-tag">{{ item['category'] }}</span>
+                    {% if item['is_urgent'] %}
+                        <span class="urgent-badge">URGENT</span>
+                    {% endif %}
+                    <span class="status-badge {{ 'status-verified' if 'claimed' in item['status'] | lower else '' }}">
+                        {{ item['status'] }}
+                    </span>
+                </div>
+
+                <h1>{{ item['title'] }}</h1>
+                <p class="subtitle">{{ item['description'] }}</p>
+
+                <div class="detail-meta-list">
+                    <div>
+                        <strong>{{ 'Last Seen Location:' if item['item_type'] == 'lost' else 'Found Location:' }}</strong>
+                        {{ item['location'] }}
+                    </div>
+                    <div>
+                        <strong>{{ 'Date Lost:' if item['item_type'] == 'lost' else 'Date Found:' }}</strong>
+                        {{ item['date_reported'] }}
+                    </div>
+                    <div>
+                        <strong>Reported By:</strong>
+                        {{ item['reporter_name'] }}
+                    </div>
+                </div>
+
+                {% if item['item_type'] == 'found' %}
+                    <div class="claim-box">
+                        {% if item['status'] == 'open' %}
+                            <h2 style="margin-bottom: 0.5rem;">Verify Ownership &amp; Claim</h2>
+                            <p class="subtitle" style="font-size: 0.95rem; margin-bottom: 1rem;">
+                                Answer the finder's secret verification question below to prove ownership and unlock pickup contact details.
+                            </p>
+                            <p style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1rem; font-weight: 600; color: #0f172a;">
+                                Question: {{ item['verification_question'] }}
+                            </p>
+
+                            {% if current_user %}
+                                <form action="{{ url_for('item_detail', item_id=item['id']) }}" method="post">
+                                    <div class="form-group">
+                                        <label for="verification_answer">Your Answer</label>
+                                        <input type="text" id="verification_answer" name="verification_answer" placeholder="Enter the secret detail only the owner knows" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-found">Verify Ownership &amp; Claim</button>
+                                </form>
+                            {% else %}
+                                <a href="{{ url_for('login') }}" class="btn btn-primary">Log in to Verify &amp; Claim</a>
+                            {% endif %}
+                        {% else %}
+                            <div class="celebration-banner">
+                                <div class="celebration-header">
+                                    <span aria-hidden="true">&#127881;</span>
+                                    <span>Case Solved! {{ item['status'] }}</span>
+                                </div>
+                                {% if can_view_contact %}
+                                    <p>Ownership has been verified. Use the finder's contact details below to coordinate campus pickup:</p>
+                                    <div class="copy-row">
+                                        <div style="flex: 1; min-width: 200px;">
+                                            <div><strong>Finder:</strong> {{ item['reporter_name'] }}</div>
+                                            <div><strong>Email:</strong> <a href="mailto:{{ item['reporter_email'] }}" style="color: #065f46; font-weight: 600;">{{ item['reporter_email'] }}</a></div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            id="copy-contact-btn"
+                                            class="btn btn-found btn-sm"
+                                            data-copy-text="{{ item['reporter_name'] }} <{{ item['reporter_email'] }}>"
+                                        >
+                                            Copy Contact Info
+                                        </button>
+                                    </div>
+                                {% else %}
+                                    <p>This found item has been verified and reunited with its owner.</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="feed-section" style="margin-top: 0.5rem;">
+        <div class="feed-header">
+            <h2>
+                Top AI Detective Matches
+                ({{ 'Found Items' if item['item_type'] == 'lost' else 'Lost Items' }})
+            </h2>
+            <span class="feed-count">{{ top_matches | length }} candidate{{ '' if top_matches | length == 1 else 's' }}</span>
+        </div>
+
+        {% if top_matches %}
+            <div class="match-list">
+                {% for entry in top_matches %}
+                    {% set candidate = entry['candidate'] %}
+                    {% set score = entry['score'] %}
+                    <article class="match-card">
+                        {% if candidate['image_filename'] %}
+                            <img
+                                class="match-thumb"
+                                src="{{ url_for('static', filename='uploads/' + candidate['image_filename']) }}"
+                                alt="{{ candidate['title'] }}"
+                            >
+                        {% else %}
+                            <div class="match-thumb-placeholder">No Photo</div>
+                        {% endif %}
+
+                        <div>
+                            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.35rem;">
+                                <span class="case-id">{{ candidate['id'] | case_id }}</span>
+                                <span class="match-badge {{ 'match-high' if score >= 60 else ('match-medium' if score >= 35 else 'match-low') }}">
+                                    {{ score }}% Match
+                                </span>
+                                <span class="category-tag">{{ candidate['category'] }}</span>
+                            </div>
+
+                            <div class="confidence-bar" role="progressbar" aria-valuenow="{{ score }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="confidence-fill {{ 'fill-high' if score >= 60 else ('fill-medium' if score >= 35 else 'fill-low') }}" style="width: {{ score }}%;"></div>
+                            </div>
+
+                            <h3 class="item-title" style="margin-bottom: 0.25rem;">
+                                <a href="{{ url_for('item_detail', item_id=candidate['id']) }}">{{ candidate['title'] }}</a>
+                            </h3>
+
+                            <div class="clue-pills">
+                                {% for clue in entry['clues'] %}
+                                    <span class="clue-pill">{{ clue }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <p class="item-desc" style="margin-bottom: 0.35rem;">{{ entry['reason'] }}</p>
+                            <div style="font-size: 0.84rem; color: #64748b;">
+                                <strong>Location:</strong> {{ candidate['location'] }} &middot;
+                                <strong>Date:</strong> {{ candidate['date_reported'] }} &middot;
+                                <strong>Status:</strong> {{ candidate['status'] }}
+                            </div>
+                        </div>
+
+                        <div>
+                            <a href="{{ url_for('item_detail', item_id=candidate['id']) }}" class="btn btn-outline btn-sm">
+                                View Case
+                            </a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                No opposite-type reports are available to match against yet.
+            </div>
+        {% endif %}
+    </section>
+</div>
+
+<script>
+(function () {
+    const copyBtn = document.getElementById("copy-contact-btn");
+    if (!copyBtn) return;
+    copyBtn.addEventListener("click", async () => {
+        const text = copyBtn.getAttribute("data-copy-text") || "";
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+            }
+            const original = copyBtn.textContent;
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => { copyBtn.textContent = original; }, 2000);
+        } catch (err) {
+            copyBtn.textContent = text;
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Lost &amp; Found Detective - Campus Portal{% endblock %}
+
+{% macro render_column_cards(items, section_key, empty_message) %}
+    {% if items %}
+        {% for item in items %}
+            <article
+                class="item-card {{ 'item-card-lost' if section_key == 'lost' else 'item-card-found' }}"
+                data-item-card
+                data-section="{{ section_key }}"
+                data-category="{{ item['category'] }}"
+                data-status="{{ item['status'] }}"
+                data-search="{{ (item['id'] | case_id) ~ ' ' ~ item['title'] ~ ' ' ~ item['description'] ~ ' ' ~ item['location'] ~ ' ' ~ item['category'] }}"
+            >
+                {% if item['image_filename'] %}
+                    <a href="{{ url_for('item_detail', item_id=item['id']) }}">
+                        <img
+                            class="item-thumb"
+                            src="{{ url_for('static', filename='uploads/' + item['image_filename']) }}"
+                            alt="{{ item['title'] }}"
+                        >
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('item_detail', item_id=item['id']) }}" style="text-decoration: none;">
+                        <div class="item-thumb-placeholder">No Photo Provided</div>
+                    </a>
+                {% endif %}
+
+                <div class="item-body">
+                    <div class="item-pills">
+                        {% if section_key == 'lost' %}
+                            <span class="type-badge-lost">LOST</span>
+                        {% else %}
+                            <span class="type-badge-found">FOUND</span>
+                        {% endif %}
+                        <span class="case-id">{{ item['id'] | case_id }}</span>
+                        <span class="category-tag">{{ item['category'] }}</span>
+                        {% if section_key == 'lost' and item['is_urgent'] %}
+                            <span class="urgent-badge">URGENT</span>
+                        {% elif section_key == 'found' and item['is_urgent'] %}
+                            <span class="urgent-badge">URGENT</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="item-top">
+                        <h3 class="item-title">
+                            <a href="{{ url_for('item_detail', item_id=item['id']) }}">{{ item['title'] }}</a>
+                        </h3>
+                        <span class="status-badge {{ 'status-verified' if 'claimed' in item['status'] | lower else '' }}">
+                            {{ item['status'] }}
+                        </span>
+                    </div>
+
+                    <p class="item-desc">{{ item['description'] }}</p>
+
+                    {% if section_key == 'found' %}
+                        <div class="secret-lock" title="Claimant must answer the finder's secret verification question">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <span>Secret Question Protected</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="item-meta">
+                        {% if section_key == 'lost' %}
+                            <span><strong>Last Seen:</strong> {{ item['location'] }}</span>
+                            <span><strong>Date Lost:</strong> {{ item['date_reported'] }}</span>
+                        {% else %}
+                            <span><strong>Found At:</strong> {{ item['location'] }}</span>
+                            <span><strong>Date Found:</strong> {{ item['date_reported'] }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="item-actions">
+                        {% if section_key == 'lost' %}
+                            <a href="{{ url_for('item_detail', item_id=item['id']) }}" class="btn btn-lost-outline btn-sm" style="width: 100%;">
+                                I Found This / View Clues
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('item_detail', item_id=item['id']) }}" class="btn {{ 'btn-found-solid' if item['status'] == 'open' else 'btn-outline' }} btn-sm" style="width: 100%;">
+                                {{ 'Verify & Claim' if item['status'] == 'open' else 'View Claimed Case' }}
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+        <div class="empty-state" data-empty-filter="{{ section_key }}" style="display: none;">
+            No matching items match your current search or filter.
+        </div>
+    {% else %}
+        <div class="empty-state">{{ empty_message }}</div>
+    {% endif %}
+{% endmacro %}
+
+{% block content %}
+{% if current_user and unread_notifications %}
+    <section class="notif-banner" aria-label="Match notifications">
+        <div class="notif-banner-header">
+            <span>New AI Detective Alerts ({{ unread_count }})</span>
+        </div>
+        {% for notif in unread_notifications %}
+            <div class="notif-banner-row">
+                <span>{{ notif['message'] }}</span>
+                <form action="{{ url_for('mark_notification_read', notification_id=notif['id']) }}" method="post" style="margin: 0;">
+                    <button type="submit" class="btn btn-primary btn-sm">Mark as Read</button>
+                </form>
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}
+
+<section class="card card-center">
+    <span class="badge">Campus Service</span>
+    <h1>Lost &amp; Found Detective - Campus Portal</h1>
+    <p class="subtitle">
+        Report missing belongings, browse found items across campus, and let our AI Detective match lost and found case files automatically.
+    </p>
+    <div class="hero-actions">
+        <a href="{{ url_for('report_lost') }}" class="btn btn-lost">Report Lost Item</a>
+        <a href="{{ url_for('report_found') }}" class="btn btn-found">Report Found Item</a>
+    </div>
+</section>
+
+<section class="impact-wrapper" aria-label="Campus impact statistics">
+    <div class="impact-stats">
+        <div class="stat-box">
+            <div class="stat-value">{{ stats['total_cases'] }}</div>
+            <div class="stat-label">Total Cases</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value" style="color: #0284c7;">{{ stats['ai_matches'] }}</div>
+            <div class="stat-label">AI Matches Found</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value" style="color: #059669;">{{ stats['items_reunited'] }}</div>
+            <div class="stat-label">Items Reunited</div>
+        </div>
+    </div>
+
+    <aside class="leaderboard-card" aria-label="Top Campus Detectives">
+        <div class="leaderboard-title">
+            <span aria-hidden="true">&#128269;</span> Top Campus Detectives
+        </div>
+        {% if top_detectives %}
+            <ul class="leaderboard-list">
+                {% for det in top_detectives %}
+                    <li class="leaderboard-row">
+                        <span>#{{ loop.index }} {{ det['name'] }}</span>
+                        <span class="leaderboard-count">{{ det['verified_returns'] }} return{{ '' if det['verified_returns'] == 1 else 's' }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p style="font-size: 0.85rem; color: #64748b; line-height: 1.45;">
+                No verified returns yet — report a found item to claim the #1 Detective spot!
+            </p>
+        {% endif %}
+    </aside>
+</section>
+
+<section class="filter-bar" aria-label="Search and filter cases">
+    <div class="filter-group">
+        <label for="search-input">Search Cases</label>
+        <input type="text" id="search-input" placeholder="Keyword, location, or #CASE-001...">
+    </div>
+    <div class="filter-group">
+        <label for="category-filter">Category</label>
+        <select id="category-filter">
+            <option value="all">All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="filter-group">
+        <label for="status-filter">Status</label>
+        <select id="status-filter">
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="Claimed / Verified">Claimed / Verified</option>
+        </select>
+    </div>
+    <button type="button" id="clear-filters" class="btn btn-outline">Clear</button>
+</section>
+
+<div class="mobile-tabs" role="tablist" aria-label="Filter mobile view by item type">
+    <button type="button" class="mobile-tab-btn active" data-mobile-tab="all" role="tab" aria-selected="true">All</button>
+    <button type="button" class="mobile-tab-btn" data-mobile-tab="lost" role="tab" aria-selected="false">Lost Items</button>
+    <button type="button" class="mobile-tab-btn" data-mobile-tab="found" role="tab" aria-selected="false">Found Items</button>
+</div>
+
+<section class="dual-columns" aria-label="Lost and Found item columns">
+    <div class="feed-column feed-column-lost" data-column="lost" aria-labelledby="lost-items-heading">
+        <div class="column-header column-header-lost">
+            <h2 id="lost-items-heading">Lost Items - Help Find</h2>
+            <span class="column-count-lost" data-feed-count="lost">Lost Items ({{ lost_items | length }})</span>
+        </div>
+        <div class="column-stack">
+            {{ render_column_cards(lost_items, "lost", "No lost items have been reported yet.") }}
+        </div>
+    </div>
+
+    <div class="feed-column feed-column-found" data-column="found" aria-labelledby="found-items-heading">
+        <div class="column-header column-header-found">
+            <h2 id="found-items-heading">Found Items - Waiting for Owner</h2>
+            <span class="column-count-found" data-feed-count="found">Found Items ({{ found_items | length }})</span>
+        </div>
+        <div class="column-stack">
+            {{ render_column_cards(found_items, "found", "No found items have been reported yet.") }}
+        </div>
+    </div>
+</section>
+
+<script>
+(function () {
+    const searchInput = document.getElementById("search-input");
+    const categoryFilter = document.getElementById("category-filter");
+    const statusFilter = document.getElementById("status-filter");
+    const clearButton = document.getElementById("clear-filters");
+    const cards = Array.from(document.querySelectorAll("[data-item-card]"));
+    const tabButtons = Array.from(document.querySelectorAll("[data-mobile-tab]"));
+    const columns = Array.from(document.querySelectorAll("[data-column]"));
+
+    function applyFilters() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        const selectedCategory = categoryFilter.value;
+        const selectedStatus = statusFilter.value.toLowerCase();
+        const visibleCounts = { lost: 0, found: 0 };
+
+        cards.forEach((card) => {
+            const haystack = (card.dataset.search || "").toLowerCase();
+            const cardCat = card.dataset.category || "";
+            const cardStatus = (card.dataset.status || "").toLowerCase();
+            const section = card.dataset.section;
+
+            const matchesQuery = !query || haystack.includes(query);
+            const matchesCategory = selectedCategory === "all" || cardCat === selectedCategory;
+            const matchesStatus = selectedStatus === "all" || cardStatus === selectedStatus;
+
+            const visible = matchesQuery && matchesCategory && matchesStatus;
+            card.style.display = visible ? "" : "none";
+            if (visible && section in visibleCounts) {
+                visibleCounts[section] += 1;
+            }
+        });
+
+        const labels = { lost: "Lost Items", found: "Found Items" };
+        ["lost", "found"].forEach((section) => {
+            const countBadge = document.querySelector(`[data-feed-count="${section}"]`);
+            const emptyBanner = document.querySelector(`[data-empty-filter="${section}"]`);
+            const count = visibleCounts[section];
+            if (countBadge) {
+                countBadge.textContent = `${labels[section]} (${count})`;
+            }
+            if (emptyBanner) {
+                emptyBanner.style.display = count === 0 ? "block" : "none";
+            }
+        });
+    }
+
+    tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-mobile-tab");
+            tabButtons.forEach((b) => {
+                const isActive = b === btn;
+                b.classList.toggle("active", isActive);
+                b.setAttribute("aria-selected", isActive ? "true" : "false");
+            });
+            columns.forEach((col) => {
+                const colType = col.getAttribute("data-column");
+                const hide = target !== "all" && colType !== target;
+                col.classList.toggle("mobile-hidden", hide);
+            });
+        });
+    });
+
+    searchInput.addEventListener("input", applyFilters);
+    categoryFilter.addEventListener("change", applyFilters);
+    statusFilter.addEventListener("change", applyFilters);
+    clearButton.addEventListener("click", () => {
+        searchInput.value = "";
+        categoryFilter.value = "all";
+        statusFilter.value = "all";
+        applyFilters();
+    });
+})();
+</script>
+{% endblock %}

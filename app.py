@@ -22,7 +22,7 @@ except ImportError:
     genai_types = None
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "database.db")
+DATABASE = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "database.db"))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 MATCH_THRESHOLD = 60
@@ -185,6 +185,12 @@ def inject_globals():
     }
 
 
+@app.errorhandler(413)
+def request_too_large(error):
+    flash("The uploaded photo is too large. The maximum size is 10 MB.", "error")
+    return redirect(url_for("home"))
+
+
 @app.template_filter("case_id")
 def format_case_id(item_id):
     """Format an integer item id as a detective case number."""
@@ -226,7 +232,18 @@ def _save_uploaded_image(file_storage):
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f")
     unique_filename = f"{timestamp}_{safe_name}"
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
-    file_storage.save(os.path.join(app.config["UPLOAD_FOLDER"], unique_filename))
+    destination = os.path.join(app.config["UPLOAD_FOLDER"], unique_filename)
+    file_storage.save(destination)
+
+    if Image is not None:
+        try:
+            with Image.open(destination) as img:
+                img.verify()
+        except (OSError, ValueError):
+            if os.path.isfile(destination):
+                os.remove(destination)
+            return None, "The uploaded file is not a valid PNG, JPG, JPEG, or WEBP image."
+
     return unique_filename, None
 
 
@@ -581,14 +598,24 @@ def _handle_item_report(item_type, template_name):
         error = None
         if not title:
             error = "Item title is required."
+        elif len(title) > 120:
+            error = "Item title must be 120 characters or fewer."
         elif not description:
             error = "Category or description is required."
+        elif len(description) > 2000:
+            error = "Description must be 2,000 characters or fewer."
         elif not location:
             error = "Location is required."
+        elif len(location) > 200:
+            error = "Location must be 200 characters or fewer."
         elif not date_reported:
             error = "Date is required."
         elif item_type == "found" and (not verification_question or not verification_answer):
             error = "Verification question and expected secret answer are required for found items."
+        elif item_type == "found" and len(verification_question) > 300:
+            error = "Verification question must be 300 characters or fewer."
+        elif item_type == "found" and len(verification_answer) > 300:
+            error = "Verification answer must be 300 characters or fewer."
 
         image_filename = None
         if error is None:
@@ -714,6 +741,10 @@ def item_detail(item_id):
             flash("Ownership verification is only available for found items.", "error")
             return redirect(url_for("item_detail", item_id=item_id))
 
+        if g.user["id"] == item["user_id"]:
+            flash("The finder cannot claim an item they reported.", "error")
+            return redirect(url_for("item_detail", item_id=item_id))
+
         if item["status"] != "open":
             flash("This item has already been claimed and verified.", "error")
             return redirect(url_for("item_detail", item_id=item_id))
@@ -772,7 +803,7 @@ def mark_notification_read(notification_id):
         (notification_id, g.user["id"]),
     )
     db.commit()
-    return redirect(request.referrer or url_for("home"))
+    return redirect(url_for("home"))
 
 
 @app.route("/report-lost", methods=["GET", "POST"])
@@ -803,8 +834,12 @@ def register():
         error = None
         if not name:
             error = "Full name is required."
+        elif len(name) > 120:
+            error = "Full name must be 120 characters or fewer."
         elif not email:
             error = "Email address is required."
+        elif len(email) > 254:
+            error = "Email address must be 254 characters or fewer."
         elif not password or len(password) < 6:
             error = "Password must be at least 6 characters long."
 

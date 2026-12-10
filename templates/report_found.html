@@ -13,7 +13,7 @@
     <form action="{{ url_for('report_found') }}" method="post" enctype="multipart/form-data">
         <div class="form-group">
             <label for="title">Item Title</label>
-            <input type="text" id="title" name="title" placeholder="e.g., Silver iPhone 14" required>
+            <input type="text" id="title" name="title" maxlength="120" placeholder="e.g., Silver iPhone 14" required>
         </div>
 
         <div class="form-group">
@@ -27,12 +27,12 @@
 
         <div class="form-group">
             <label for="description">Description</label>
-            <textarea id="description" name="description" placeholder="Describe the general appearance without giving away your secret verification detail." required></textarea>
+            <textarea id="description" name="description" maxlength="2000" placeholder="Describe the general appearance without giving away your secret verification detail." required></textarea>
         </div>
 
         <div class="form-group">
             <label for="location">Found Location</label>
-            <input type="text" id="location" name="location" placeholder="e.g., Student Union Cafeteria Table 4" required>
+            <input type="text" id="location" name="location" maxlength="200" placeholder="e.g., Student Union Cafeteria Table 4" required>
         </div>
 
         <div class="form-group">
@@ -48,12 +48,12 @@
 
         <div class="form-group">
             <label for="verification_question">Secret Ownership Verification Question</label>
-            <input type="text" id="verification_question" name="verification_question" placeholder="e.g., What color is the phone case or wallpaper?" required>
+            <input type="text" id="verification_question" name="verification_question" maxlength="300" placeholder="e.g., What color is the phone case or wallpaper?" required>
         </div>
 
         <div class="form-group">
             <label for="verification_answer">Expected Secret Answer</label>
-            <input type="text" id="verification_answer" name="verification_answer" placeholder="e.g., Dark green case with a mountain wallpaper" required>
+            <input type="text" id="verification_answer" name="verification_answer" maxlength="300" placeholder="e.g., Dark green case with a mountain wallpaper" required>
             <span class="help-text">Kept private and used later to verify the true owner's claim.</span>
         </div>
 
